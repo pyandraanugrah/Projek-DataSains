@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klasifikasi Diabetes Mellitus — BPNN</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.6 9.3A2 2 0 0 0 6.1 21h11.8a2 2 0 0 0 1.7-2.7L14 9V3M7.5 15h9"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v3h16v-3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V7M16 16v-8M20 16v-3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2.2-1.5-4.8-1.8-8-1.4v13c3.2-.4 5.8-.1 8 1.4 2.2-1.5 4.8-1.8 8-1.4v-13c-3.2-.4-5.8-.1-8 1.4Zm0 0v13"/></symbol>
+  <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M9 3h6v5H9zM7 8h10l3 5H4zM5 13v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2M4 20h16"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+</svg>
+
+<div class="sheet">
+  <header class="masthead">
+    <div class="seal" aria-hidden="true"><svg><use href="#i-flask"/></svg></div>
+    <div class="masthead-text">
+      <h1>Klasifikasi Diabetes Mellitus Menggunakan Backpropagation Neural Network pada Dataset Pima Indians</h1>
+      <p class="subline">Formulir Klasifikasi · BPNN 8→16→8→1 · Seluruh fitur bersumber dari satu jurnal: Sultan (2020)</p>
+    </div>
+    <div class="masthead-tools">
+      <button id="theme-toggle" class="theme-toggle" aria-label="Aktifkan tema gelap" aria-pressed="false"><svg><use href="#i-moon"/></svg></button>
+      <div class="sheet-id">PROJECT 3<br>DATA SAINS</div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Menu aplikasi">
+    <button class="tab active" data-tab="classify" aria-selected="true" aria-label="Klasifikasi"><svg><use href="#i-flask"/></svg><span>Klasifikasi</span></button>
+    <button class="tab" data-tab="batch" aria-selected="false" aria-label="Prediksi Massal"><svg><use href="#i-upload"/></svg><span>Prediksi Massal</span></button>
+    <button class="tab" data-tab="experiments" aria-selected="false" aria-label="Eksperimen Model"><svg><use href="#i-chart"/></svg><span>Eksperimen Model</span></button>
+    <button class="tab" data-tab="reference" aria-selected="false" aria-label="Metode dan Referensi"><svg><use href="#i-book"/></svg><span>Metode &amp; Referensi</span></button>
+  </nav>
+
+  <main>
+    <section id="tab-classify" class="panel active" aria-label="Formulir klasifikasi">
+      <div class="form-area">
+        <div class="section-head">
+          <h2>Data Pasien</h2>
+          <p>Isi delapan nilai klinis sesuai rentang yang ditetapkan jurnal.</p>
+        </div>
+        <table class="ruled form-table">
+          <thead><tr><th>No</th><th>Fitur</th><th>Rentang Jurnal</th><th>Nilai</th><th>Satuan</th></tr></thead>
+          <tbody id="feature-rows"></tbody>
+        </table>
+        <div class="form-foot">
+          <button id="run" class="primary">Jalankan Klasifikasi <svg><use href="#i-stamp"/></svg></button>
+          <button id="reset" class="ghost">Kosongkan</button>
+          <p class="fineprint">Nilai 0 pada Glucose, BloodPressure, SkinThickness, Insulin, dan BMI dibaca sebagai “belum diukur” lalu diganti median training.</p>
+        </div>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <aside class="result-panel" aria-live="polite">
+        <div class="result-head">Hasil Klasifikasi</div>
+        <div id="result-empty" class="result-empty">
+          <svg class="empty-icon"><use href="#i-stamp"/></svg>
+          <p>Belum ada hasil. Isi formulir lalu jalankan klasifikasi.</p>
+        </div>
+        <div id="result-body" hidden>
+          <div class="percent"><span id="percent">0,00</span><small>%</small></div>
+          <div class="prob-label">Probabilitas terindikasi diabetes</div>
+          <div id="stamp" class="stamp">TIDAK TERINDIKASI</div>
+          <dl class="result-meta">
+            <div><dt>Threshold</dt><dd>0,50</dd></div>
+            <div><dt>Arsitektur</dt><dd>8 → 16 → 8 → 1</dd></div>
+            <div><dt>Imputasi</dt><dd id="imputed">—</dd></div>
+          </dl>
+          <div class="trace-head">16 neuron pada hidden layer pertama</div>
+          <div id="trace" class="trace"></div>
+          <p class="fineprint">Model dilatih dengan backpropagation, sigmoid di output, dan binary cross-entropy.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section id="tab-batch" class="panel" aria-label="Prediksi massal" hidden>
+      <div class="section-head">
+        <h2>Prediksi Massal</h2>
+        <p>Unggah CSV dengan delapan kolom fitur. Maksimal 100 baris ditampilkan.</p>
+      </div>
+      <div class="upload-row">
+        <label class="file-button">Pilih berkas CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label>
+        <span id="file-name">Belum ada berkas dipilih.</span>
+        <button id="run-batch" class="primary" disabled>Jalankan Prediksi</button>
+      </div>
+      <p id="batch-error" class="error" role="alert" hidden></p>
+      <div id="batch-empty" class="batch-empty">Tabel hasil akan muncul di sini setelah berkas diproses.</div>
+      <div id="batch-result" hidden>
+        <div class="batch-summary"><span id="batch-total"></span><button id="download" class="ghost">Unduh CSV</button></div>
+        <div class="table-scroll"><table class="ruled"><thead id="batch-head"></thead><tbody id="batch-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-experiments" class="panel" aria-label="Eksperimen model" hidden>
+      <div class="section-head">
+        <h2>Eksperimen Konfigurasi BPNN</h2>
+        <p>Tiga konfigurasi dijalankan di Colab. Model terbaik ditentukan dari F1-score tertinggi pada hasil run terbaru.</p>
+        <p class="fineprint">Ketiga model memakai algoritma <strong>Backpropagation Neural Network (MLP)</strong> dengan optimizer SGD. Model 1 = BPNN 8→8→1 (1 hidden layer); Model 2 = BPNN 8→16→8→1 (2 hidden layer); Model 3 = BPNN 8→50→50→1 (2 hidden layer lebih lebar).</p>
+      </div>
+      <div class="table-scroll"><table class="ruled"><thead><tr><th>Model</th><th>Hidden Layer</th><th>Hidden Node</th><th>Aktivasi</th><th>Optimizer</th><th>LR</th><th>Epoch</th><th>Batch</th><th>Akurasi</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+        <tbody id="experiment-rows"></tbody>
+      </table></div>
+      <div class="best-note"><svg><use href="#i-stamp"/></svg><span id="best-note-text">Memuat ringkasan model…</span></div>
+      <div class="section-head" style="margin-top:24px">
+        <h2>Metrik Model Terpasang</h2>
+        <p>Evaluasi model yang benar-benar dipakai aplikasi ini pada data testing (n = 116).</p>
+      </div>
+      <div class="table-scroll"><table class="ruled"><thead><tr><th>Akurasi</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>AUC</th></tr></thead>
+        <tbody><tr id="deployed-metrics"><td colspan="5">Memuat metrik…</td></tr></tbody>
+      </table></div>
+      <div class="section-head" style="margin-top:24px">
+        <h2>Confusion Matrix per Model (Colab)</h2>
+        <p>Format TP · FN · FP · TN. Nilai diambil dari output run Colab terbaru untuk ketiga model.</p>
+      </div>
+      <div class="cm-set">
+        <div class="cm-card">
+          <h3>Model 1</h3>
+          <div class="cm-frame" role="img" aria-label="Confusion matrix Model 1 Colab">
+            <div class="cm-predicted">Predicted</div><div class="cm-corner"></div>
+            <div class="cm-col cm-col-positive">Positive</div><div class="cm-col cm-col-negative">Negative</div>
+            <div class="cm-actual">Actual</div>
+            <div class="cm-row cm-row-positive"><span>Positive</span></div><div class="cm-row cm-row-negative"><span>Negative</span></div>
+            <div id="cm-body-1" class="cm-grid"></div>
+          </div>
+        </div>
+        <div class="cm-card">
+          <h3>Model 2</h3>
+          <div class="cm-frame" role="img" aria-label="Confusion matrix Model 2 Colab: True Positive 23, False Negative 18, False Positive 7, True Negative 68">
+            <div class="cm-predicted">Predicted</div><div class="cm-corner"></div>
+            <div class="cm-col cm-col-positive">Positive</div><div class="cm-col cm-col-negative">Negative</div>
+            <div class="cm-actual">Actual</div>
+            <div class="cm-row cm-row-positive"><span>Positive</span></div><div class="cm-row cm-row-negative"><span>Negative</span></div>
+            <div id="cm-body" class="cm-grid"></div>
+          </div>
+        </div>
+        <div class="cm-card">
+          <h3>Model 3</h3>
+          <div class="cm-frame" role="img" aria-label="Confusion matrix Model 3 Colab">
+            <div class="cm-predicted">Predicted</div><div class="cm-corner"></div>
+            <div class="cm-col cm-col-positive">Positive</div><div class="cm-col cm-col-negative">Negative</div>
+            <div class="cm-actual">Actual</div>
+            <div class="cm-row cm-row-positive"><span>Positive</span></div><div class="cm-row cm-row-negative"><span>Negative</span></div>
+            <div id="cm-body-3" class="cm-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:24px">
+        <h2>Diagram Arsitektur BPNN</h2>
+        <p>Delapan fitur masuk, dua hidden layer (16 dan 8 neuron ReLU), satu output sigmoid.</p>
+      </div>
+      <div id="architecture-diagram" class="diagram">Memuat diagram…</div>
+
+      <div class="section-head" style="margin-top:24px">
+        <h2>Kurva Loss Pelatihan</h2>
+        <p>Binary cross-entropy pada data training dan validation selama 200 epoch.</p>
+      </div>
+      <div id="loss-chart" class="diagram">Memuat kurva loss…</div>
+
+      <div class="section-head" style="margin-top:24px">
+        <h2>Kurva ROC</h2>
+        <p>Daya pisah probabilitas model pada data testing.</p>
+      </div>
+      <div id="roc-chart" class="diagram">Memuat kurva ROC…</div>
+    </section>
+
+    <section id="tab-reference" class="panel" aria-label="Metode dan referensi" hidden>
+      <div class="section-head">
+        <h2>Sumber Fitur</h2>
+        <p>Semua delapan fitur berasal dari satu jurnal yang sama, sesuai ketentuan proyek.</p>
+      </div>
+      <table class="ruled"><thead><tr><th>Fitur</th><th>Deskripsi Klinis</th><th>Rentang</th><th>Satuan</th></tr></thead>
+        <tbody id="reference-rows"></tbody>
+      </table>
+      <div class="citation">
+        <strong>Referensi fitur dan BPNN:</strong> Sultan, L. R. (2020). <em>Diagnosis of Type II Diabetes Based on Feed forward Neural Network Techniques.</em> International Journal of Research in Pharmaceutical Sciences, 11(1), 1109–1116. DOI 10.26452/ijrps.v11i1.1943. Jurnal ini memuat delapan atribut PIMA beserta rentangnya pada Table 4 dan menggunakan pendekatan feedforward neural network dengan algoritma Levenberg-Marquardt back-propagation.
+      </div>
+      <div class="citation">
+        <strong>Dataset:</strong> Pima Indians Diabetes Database — National Institute of Diabetes and Digestive and Kidney Diseases (NIDDK); salinan publik: Kaggle <code>salihacur/diabetes</code>.
+      </div>
+    </section>
+  </main>
+
+  <footer class="sheet-foot">
+    <span>Klasifikasi Diabetes Mellitus — BPNN</span>
+    <span>Project 3 · Data Sains</span>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

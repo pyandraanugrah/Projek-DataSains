@@ -9,3 +9,4 @@ venv/
 *.impeccable
 *DESIGN.md
 *PRODUCT.md
+.opencode

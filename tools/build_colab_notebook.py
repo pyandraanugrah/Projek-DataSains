@@ -22,7 +22,7 @@ md("""
 # Project 3 Data Sains — Klasifikasi Diabetes Mellitus dengan BPNN
 
 Notebook ini adalah source code pemodelan (Google Colab). Dataset: Pima Indians Diabetes.
-Seluruh fitur bersumber dari satu jurnal: Naz & Ahuja (2020), *Journal of Diabetes & Metabolic Disorders* 19:391–403.
+Seluruh fitur bersumber dari satu jurnal: Sultan (2020), *International Journal of Research in Pharmaceutical Sciences* 11(1):1109–1116.
 
 Jalankan sel dari atas ke bawah. Sel terakhir adalah aplikasi Gradio; versi aplikasi web lokal ada di folder `app/` dan `web/`.
 """)
@@ -106,20 +106,16 @@ def build_bpnn(hidden_units, learning_rate):
 
 code("""
 ## 3 Eksperimen Konfigurasi
-# Catatan: peringatan "tf.function retracing" muncul karena predict() dipanggil
-# berulang pada model yang dibuat di dalam loop. Itu peringatan kinerja, bukan
-# error; nilai metrik tetap valid. Agar angka reproducible antar-run, tambahkan
-# tf.keras.utils.set_random_seed(42) tepat sebelum build_bpnn di dalam loop,
-# lalu cantumkan seed tersebut di laporan.
 configs = [
     ("Model 1", [8],     0.01, 100),
     ("Model 2", [16, 8], 0.01, 200),
-    ("Model 3", [50, 50], 0.1, 500),   # konfigurasi Naz & Ahuja (2020)
+    ("Model 3", [50, 50], 0.1, 500),   # konfigurasi Sultan (2020)
 ]
 
 models, histories, results = {}, {}, {}
 
 for name, units, lr, epoch in configs:
+    tf.keras.utils.set_random_seed(42)
     m = build_bpnn(units, lr)
     h = m.fit(X_train_s, y_train,
               epochs=epoch, batch_size=16,
@@ -192,8 +188,8 @@ demo = gr.Interface(
     ],
     outputs=gr.Label(num_top_classes=2),
     title="Klasifikasi Diabetes Mellitus — BPNN",
-    description=("Model: BPNN 8-16-8-1, SGD, 200 epoch. "
-                 "Sumber fitur: Naz & Ahuja (2020). Dataset: Pima Indians."),
+    description=(f"Model terbaik: {best}, SGD. "
+                 "Sumber fitur: Sultan (2020). Dataset: Pima Indians."),
 )
 demo.launch(share=True)
 """)
@@ -209,7 +205,7 @@ nb = {
     "cells": cells,
 }
 
-out = ROOT / "colab" / "bpnn_diabetes_colab.ipynb"
+out = ROOT / "colab" / "Klasifikasi_Status_Diabetes_Menggunakan_Backpropagation_Neural_Network_(BPNN)_pada_Dataset_Pima_Indians_Diabetes.ipynb"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
 print("written", out, "cells", len(cells))

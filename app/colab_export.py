@@ -3,9 +3,9 @@
 Contoh pemakaian di Colab:
     payload = export_keras_weights(
         model, scaler, medians,
-        metrics={"accuracy": 0.7845, "precision": 0.75, "recall": 0.5854,
-                 "f1": 0.6575, "auc": 0.8585, "n_test": 116,
-                 "confusion_matrix": [[63, 12], [12, 29]],
+        metrics={"accuracy": 0.7845, "precision": 0.7188, "recall": 0.5610,
+                 "f1": 0.6301, "auc": 0.8491, "n_test": 116,
+                 "confusion_matrix": [[66, 9], [18, 23]],
                  "roc": {"fpr": [...], "tpr": [...]}},
         history={"train_loss": [...], "val_loss": [...]},
     )

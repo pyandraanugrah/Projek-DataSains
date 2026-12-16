@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -45,7 +46,7 @@ REFERENCE = [
 # Results reported by the Colab experiments. They are NOT the metrics of the
 # artifact deployed in this app; the deployed artifact's metrics live in
 # model.json and are served separately as `deployed`.
-EXPERIMENTS = [
+BASE_EXPERIMENTS = [
     {"name": "Model 1", "label": "BPNN · 1 hidden layer",
      "arch": "8 → 8 → 1", "hidden_layer": 1, "hidden_node": "8",
      "activation": "ReLU", "optimizer": "SGD", "lr": "0,01", "epoch": 100, "batch": 16,
@@ -65,6 +66,72 @@ EXPERIMENTS = [
      "colab_recall": 0.5122, "colab_f1": 0.5600,
      "colab_confusion_matrix": [[62, 13], [20, 21]]},
 ]
+
+nb_files = sorted((ROOT / "colab").glob("*.ipynb"))
+COLAB_NOTEBOOK = nb_files[0] if nb_files else None
+
+
+def _colab_text() -> str:
+    """Gabungkan semua teks output dari notebook yang ada di folder."""
+    if COLAB_NOTEBOOK is None:
+        return ""
+    nb = json.loads(COLAB_NOTEBOOK.read_text(encoding="utf-8"))
+    chunks = []
+    for cell in nb.get("cells", []):
+        for out in cell.get("outputs", []):
+            text = out.get("text")
+            if isinstance(text, list):
+                chunks.append("".join(text))
+            elif isinstance(text, str):
+                chunks.append(text)
+            plain = out.get("data", {}).get("text/plain")
+            if isinstance(plain, list):
+                chunks.append("".join(plain))
+            elif isinstance(plain, str):
+                chunks.append(plain)
+    return "\n".join(chunks)
+
+
+def load_experiments() -> list[dict]:
+    """Ambil metrik dan confusion matrix langsung dari output notebook Colab."""
+    text = _colab_text()
+    metrics = {}
+    for m in re.finditer(
+        r"Model (\d+): \{'Akurasi': ([\d.]+), 'Precision': ([\d.]+), "
+        r"'Recall': ([\d.]+), 'F1': ([\d.]+)\}",
+        text,
+    ):
+        metrics[int(m.group(1))] = [float(x) for x in m.groups()[1:]]
+    cms = {}
+    for m in re.finditer(
+        r"Confusion Matrix Model (\d+)[^\n]*\n\s*"
+        r"\[\[\s*(\d+)\s+(\d+)\]\s*\[\s*(\d+)\s+(\d+)\]\]",
+        text,
+    ):
+        cms[int(m.group(1))] = [
+            [int(m.group(2)), int(m.group(3))],
+            [int(m.group(4)), int(m.group(5))],
+        ]
+
+    result = []
+    for e in BASE_EXPERIMENTS:
+        n = int(e["name"].split()[-1])
+        if n in metrics:
+            acc, prec, rec, f1 = metrics[n]
+            e = {
+                **e,
+                "colab_accuracy": round(acc, 4),
+                "colab_precision": round(prec, 4),
+                "colab_recall": round(rec, 4),
+                "colab_f1": round(f1, 4),
+            }
+        if n in cms:
+            e = {**e, "colab_confusion_matrix": cms[n]}
+        result.append(e)
+    return result
+
+
+EXPERIMENTS = load_experiments()
 
 app = FastAPI(title="Klasifikasi Diabetes Mellitus — BPNN")
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")

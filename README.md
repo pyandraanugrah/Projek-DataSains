@@ -181,29 +181,35 @@ Semua model memakai:
 
 Hasil aktual dari notebook:
 
-| Model | Arsitektur | Hidden Node | LR | Epoch | Akurasi | Precision | Recall | F1 |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| Model 1 | 8 → 8 → 1 | 8 | 0,01 | 100 | 73,28% | 66,67% | 48,78% | 0,5634 |
-| **Model 2** | **8 → 16 → 8 → 1** | **16–8** | **0,01** | **200** | **78,45%** | **76,67%** | **56,10%** | **0,6479** |
-| Model 3 | 8 → 50 → 50 → 1 | 50–50 | 0,1 | 500 | 69,83% | 58,82% | 48,78% | 0,5333 |
+| Model | Arsitektur | Hidden Node | LR | Epoch | Akurasi | Precision | Recall | F1 | Confusion Matrix |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| **Model 1** | **8 → 8 → 1** | **8** | **0,01** | **100** | **76,72%** | **71,88%** | **56,10%** | **0,6301** | `[[66, 9], [18, 23]]` |
+| Model 2 | 8 → 16 → 8 → 1 | 16–8 | 0,01 | 200 | 76,72% | 73,33% | 53,66% | 0,6197 | `[[67, 8], [19, 22]]` |
+| Model 3 | 8 → 50 → 50 → 1 | 50–50 | 0,1 | 500 | 71,55% | 61,76% | 51,22% | 0,5600 | `[[62, 13], [20, 21]]` |
 
-Model terbaik berdasarkan F1 adalah **Model 2**.
+Model terbaik berdasarkan F1 adalah **Model 1**.
 
-Confusion matrix Model 2 dari Colab:
+Format confusion matrix di tabel dan aplikasi adalah:
 
 ```text
-[[68   7]
- [18  23]]
+TP | FN
+FP | TN
 ```
 
-|  | Prediksi Tidak Diabetes | Prediksi Diabetes |
-|---|---:|---:|
-| Aktual Tidak Diabetes | 68 | 7 |
-| Aktual Diabetes | 18 | 23 |
+Nilai Model 1:
 
-Menu **Eksperimen Model** di aplikasi menampilkan confusion matrix ini sebagai **Confusion Matrix Model Terbaik (Colab)**.
+```text
+TP 23 | FN 18
+FP  9 | TN 66
+```
 
-Pesan `tf.function retracing` yang muncul di Colab adalah peringatan kinerja TensorFlow, bukan error. Nilai metrik di atas tetap berasal dari output notebook yang tersimpan.
+Menu **Eksperimen Model** menampilkan tiga confusion matrix tersebut untuk Model 1, Model 2, dan Model 3.
+
+Notebook sudah menggunakan `tf.keras.utils.set_random_seed(42)` di dalam loop sebelum `build_bpnn()`, sehingga hasil antar-run konsisten. Seed juga dicantumkan di laporan.
+
+Aplikasi tidak menyimpan angka eksperimen secara hardcode. `app/main.py` membaca metrik dan confusion matrix langsung dari output notebook di folder `colab/`. Setelah menjalankan ulang Colab, simpan notebook hasil run ke folder `colab/` dengan nama yang sama, lalu restart aplikasi agar angka dan model terbaik ikut berubah otomatis.
+
+Pesan `tf.function retracing` yang muncul di Colab adalah peringatan kinerja TensorFlow, bukan error.
 
 ---
 
@@ -236,7 +242,7 @@ Confusion matrix model terpasang di aplikasi:
  [20  21]]
 ```
 
-Angka ini berbeda dari Colab karena aplikasi memakai replikasi NumPy dengan bobot yang dihasilkan secara lokal. Karena itu, jangan menganggap **78,45% / 0,6479** sebagai metrik model bawaan aplikasi. Aplikasi menampilkan keduanya secara terpisah.
+Angka ini berbeda dari Colab karena aplikasi memakai replikasi NumPy dengan bobot yang dihasilkan secara lokal. Karena itu, jangan menganggap **76,72% / 0,6301** (eksperimen Colab Model 1) sebagai metrik model bawaan aplikasi. Aplikasi menampilkan keduanya secara terpisah.
 
 File `app/model/model.json` juga menyimpan:
 
@@ -303,5 +309,5 @@ Dengan begitu, metrik dan grafik di aplikasi mengikuti model Keras tersebut.
 ## Sumber
 
 - **Dataset:** Pima Indians Diabetes Database, NIDDK; salinan publik: `salihacur/diabetes` di Kaggle.
-- **Fitur dan rentang:** Naz, H., & Ahuja, S. (2020). *Deep learning approach for diabetes prediction using PIMA Indian dataset*. Journal of Diabetes & Metabolic Disorders, 19, 391–403. DOI: [10.1007/s40200-020-00520-5](https://doi.org/10.1007/s40200-020-00520-5).
+- **Fitur dan metode BPNN:** Sultan, L. R. (2020). *Diagnosis of Type II Diabetes Based on Feed forward Neural Network Techniques*. International Journal of Research in Pharmaceutical Sciences, 11(1), 1109–1116. DOI: [10.26452/ijrps.v11i1.1943](https://doi.org/10.26452/ijrps.v11i1.1943).
 - **Notebook pemodelan:** [Google Colab](https://colab.research.google.com/drive/1vgYBkCl3oQ4zpYW1RDPUMhHPEqu21ieB).
